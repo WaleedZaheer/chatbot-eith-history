@@ -1,0 +1,252 @@
+================================================================
+HOW THIS CHATBOT WAS BUILT - STEP BY STEP
+================================================================
+Read this top to bottom. Each step explains WHAT we did and WHY.
+Project folder: C:\Users\lenovo\langchain-learning
+Date written : 2026-05-07
+================================================================
+
+
+----------------------------------------------------------------
+PART 1 - WHAT WAS BROKEN IN THE ORIGINAL chatbot.py
+----------------------------------------------------------------
+
+The original file had three real problems:
+
+1) The Groq API key was hardcoded on line 2:
+       os.environ["GROQ_API_KEY"] = "gsk_VncURG2..."
+   Why this is bad:
+     - Anyone who sees the file (git, screenshot, screen share) sees
+       your key and can spend money on your account.
+     - Keys belong in a .env file that is NOT committed to git.
+
+2) These two imports do not exist anymore in your installed
+   LangChain (version 1.2.17):
+       from langchain.memory import ConversationBufferMemory
+       from langchain.chains import LLMChain
+   Running the script gave:
+       ModuleNotFoundError: No module named 'langchain.memory'
+   Why:
+     - In LangChain 1.x the team replaced "Chains" and "Memory"
+       with a new style called LCEL (LangChain Expression
+       Language) plus RunnableWithMessageHistory.
+
+3) Even after fixing the imports, the model name "llama3-70b-8192"
+   no longer works on Groq. The API replied:
+       "The model llama3-70b-8192 has been decommissioned"
+   We replaced it with the current model "llama-3.3-70b-versatile".
+
+
+----------------------------------------------------------------
+PART 2 - THE FILES IN THIS PROJECT (and what each one does)
+----------------------------------------------------------------
+
+  .env               -> stores secrets (your Groq API key). Never
+                        commit this to git.
+  .gitignore         -> tells git which files to ignore (.env,
+                        venv, __pycache__, etc.).
+  chatbot.py         -> defines the LLM, prompt, memory, and the
+                        runnable "chat" object. Can also be run
+                        directly in the terminal.
+  streamlit_app.py   -> imports "chat" from chatbot.py and gives
+                        it a web UI in the browser.
+  setup_guide.txt    -> this file (the guide you are reading).
+  chatbot_issue_report.txt -> earlier debugging notes.
+  venv\              -> the Python virtual environment with all
+                        installed packages.
+
+
+----------------------------------------------------------------
+PART 3 - STEP-BY-STEP: HOW TO SET THIS UP FROM SCRATCH
+----------------------------------------------------------------
+
+If you ever need to rebuild this on another machine, do these
+steps in order. Open PowerShell in the project folder.
+
+STEP 1 - Create a virtual environment
+  Command:
+      python -m venv venv
+  What it does:
+      Creates an isolated Python install in a folder named "venv"
+      so packages you install here do not pollute your global
+      Python.
+
+STEP 2 - Activate the virtual environment
+  Command (PowerShell):
+      venv\Scripts\Activate.ps1
+  What it does:
+      From now on, "python" and "pip" point to the venv copies.
+      You will see (venv) at the start of your prompt.
+
+STEP 3 - Install the required packages
+  Command:
+      pip install langchain langchain-core langchain-groq ^
+                  python-dotenv streamlit
+  What each package does:
+      langchain          - top-level framework
+      langchain-core     - prompts, runnables, message history
+      langchain-groq     - lets LangChain talk to Groq's API
+      python-dotenv      - reads the .env file into os.environ
+      streamlit          - turns Python scripts into web apps
+
+STEP 4 - Get a Groq API key
+  - Go to https://console.groq.com
+  - Sign in, open "API Keys", click "Create API Key".
+  - Copy the key. It starts with "gsk_".
+
+STEP 5 - Create the .env file
+  In the project folder make a file named exactly ".env" with one
+  line:
+      GROQ_API_KEY=gsk_your_real_key_here
+  Notes:
+      - The variable name MUST be uppercase GROQ_API_KEY because
+        that is the name langchain-groq looks for.
+      - No quotes, no spaces around the "=" sign.
+
+STEP 6 - Create the .gitignore file
+  So you never accidentally commit your key:
+      .env
+      venv/
+      __pycache__/
+      *.pyc
+      .streamlit/secrets.toml
+
+STEP 7 - Write chatbot.py (already done, see file)
+  This file does five things, in order:
+      a) load_dotenv()           - read .env into environment.
+      b) check GROQ_API_KEY      - fail fast with a clear error
+                                   if the key is missing.
+      c) create the LLM          - ChatGroq(model="llama-3.3-...").
+      d) build the prompt        - system message + history slot
+                                   + user input slot.
+      e) wire up memory          - InMemoryChatMessageHistory
+                                   stored per session id, wrapped
+                                   by RunnableWithMessageHistory
+                                   so each call automatically
+                                   re-sends past turns.
+  The final object is called "chat". Both the terminal loop and
+  the Streamlit app call chat.invoke(...) on it.
+
+STEP 8 - Write streamlit_app.py (already done, see file)
+  This file:
+      a) imports "chat" from chatbot.py (no logic duplication).
+      b) keeps the displayed messages in st.session_state.messages
+         so the page can re-render without losing history.
+      c) shows each message with st.chat_message("user"/"assistant").
+      d) reads new input with st.chat_input.
+      e) sends input to chat.invoke and prints the reply.
+      f) sidebar has a session id field and a "Clear" button.
+
+
+----------------------------------------------------------------
+PART 4 - HOW TO RUN THE BOT
+----------------------------------------------------------------
+
+Option A - Run in the terminal (text only)
+  1) Open PowerShell in the project folder.
+  2) Activate the venv:
+        venv\Scripts\Activate.ps1
+  3) Run:
+        python chatbot.py
+  4) Type messages. Type "quit" to exit.
+
+Option B - Run with the Streamlit web UI (recommended)
+  1) Activate the venv as above.
+  2) Run:
+        streamlit run streamlit_app.py
+  3) Streamlit prints a local URL, usually:
+        http://localhost:8501
+  4) Open it in your browser. Chat away.
+  5) Stop the server with Ctrl+C in the terminal.
+
+
+----------------------------------------------------------------
+PART 5 - HOW THE PIECES TALK TO EACH OTHER
+----------------------------------------------------------------
+
+  You type something
+        |
+        v
+  streamlit_app.py  (or the terminal loop in chatbot.py)
+        |
+        | passes {"input": user_text} and a session_id
+        v
+  chat = RunnableWithMessageHistory(...)
+        |
+        | 1. looks up past messages for that session_id
+        | 2. injects them into the "history" slot of the prompt
+        v
+  prompt | llm        (this is the LCEL pipeline)
+        |
+        | 3. ChatGroq sends the full conversation to Groq's API
+        v
+  Groq's llama-3.3-70b-versatile generates a reply
+        |
+        v
+  AIMessage object  ->  response.content is the text
+        |
+        v
+  Streamlit shows it / terminal prints it
+        |
+        v
+  RunnableWithMessageHistory saves the new turn so the next
+  message remembers this one.
+
+
+----------------------------------------------------------------
+PART 6 - CHEAT SHEET: COMMANDS YOU WILL USE OFTEN
+----------------------------------------------------------------
+
+  Activate venv .........  venv\Scripts\Activate.ps1
+  Deactivate venv .......  deactivate
+  Install a package .....  pip install <name>
+  See installed pkgs ....  pip list
+  Run the CLI bot .......  python chatbot.py
+  Run the web UI ........  streamlit run streamlit_app.py
+  Stop the web UI .......  Ctrl+C in its terminal
+
+
+----------------------------------------------------------------
+PART 7 - COMMON ERRORS AND WHAT TO DO
+----------------------------------------------------------------
+
+  "Missing GROQ_API_KEY" RuntimeError
+      -> Your .env is missing, in the wrong folder, or the
+         variable name is not exactly GROQ_API_KEY.
+         Fix: check the .env file is in the same folder as
+         chatbot.py and that the line is:
+             GROQ_API_KEY=gsk_...
+
+  "ModuleNotFoundError: No module named 'streamlit'"
+      -> The venv is not activated, or streamlit is not installed.
+         Fix:  venv\Scripts\Activate.ps1
+               pip install streamlit
+
+  "model_decommissioned" from Groq
+      -> Groq retired the model name. Open
+         https://console.groq.com/docs/models
+         and pick a current one, then change the model="..."
+         line in chatbot.py.
+
+  "Address already in use" when starting Streamlit
+      -> Port 8501 is already taken (maybe by another Streamlit).
+         Fix: streamlit run streamlit_app.py --server.port 8502
+
+
+----------------------------------------------------------------
+PART 8 - SECURITY REMINDER
+----------------------------------------------------------------
+
+The Groq key that was hardcoded in chatbot.py earlier is now
+considered LEAKED, because:
+  - it sat in a source file that is in a git working tree, and
+  - it was visible in chat logs.
+
+What to do:
+  1) Go to https://console.groq.com -> API Keys.
+  2) Delete (revoke) the old key.
+  3) Click "Create API Key", copy the new one.
+  4) Paste it into .env as:  GROQ_API_KEY=gsk_new_key_here
+  5) Never paste keys into source files again.
+
+End of guide.

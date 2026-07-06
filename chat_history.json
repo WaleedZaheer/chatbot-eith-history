@@ -1,0 +1,78 @@
+{
+  "sessions": [
+    {
+      "id": "33ab92d1-5324-4215-830c-16dc25f74e1a",
+      "title": "hi]",
+      "created_at": "2026-05-15 22:20:31",
+      "messages": [
+        {
+          "role": "user",
+          "content": "hi]",
+          "timestamp": "2026-05-15 22:20:31"
+        },
+        {
+          "role": "assistant",
+          "content": "Hello, how can I help you with coding today?",
+          "timestamp": "2026-05-15 22:20:35"
+        },
+        {
+          "role": "user",
+          "content": "u can help me byt learning python",
+          "timestamp": "2026-05-15 22:20:48"
+        },
+        {
+          "role": "assistant",
+          "content": "I'd be happy to help you learn Python, what topic would you like to start with, such as basics, data structures, or file handling?",
+          "timestamp": "2026-05-15 22:20:48"
+        },
+        {
+          "role": "user",
+          "content": "file handling",
+          "timestamp": "2026-05-15 22:21:09"
+        },
+        {
+          "role": "assistant",
+          "content": "Let's start with basic file handling in Python, I can guide you through reading and writing files using `open()` function.",
+          "timestamp": "2026-05-15 22:21:09"
+        },
+        {
+          "role": "user",
+          "content": "lets start",
+          "timestamp": "2026-05-15 22:21:21"
+        },
+        {
+          "role": "assistant",
+          "content": "To start, the basic syntax for opening a file in Python is `file = open(\"filename.txt\", \"mode\")`, where mode can be \"r\" (read), \"w\" (write), or \"a\" (append).",
+          "timestamp": "2026-05-15 22:21:22"
+        }
+      ]
+    },
+    {
+      "id": "0c27704f-67e4-4210-ad00-3725ac824118",
+      "title": "file handling",
+      "created_at": "2026-05-15 22:21:42",
+      "messages": [
+        {
+          "role": "user",
+          "content": "file handling",
+          "timestamp": "2026-05-15 22:21:42"
+        },
+        {
+          "role": "assistant",
+          "content": "File handling involves reading and writing data to files using programming languages. You can use functions like `open()`, `read()`, `write()`, and `close()` to perform file operations.",
+          "timestamp": "2026-05-15 22:21:44"
+        },
+        {
+          "role": "user",
+          "content": "which programming langauage are we learning",
+          "timestamp": "2026-05-15 22:22:05"
+        },
+        {
+          "role": "assistant",
+          "content": "We are learning Python, a popular language for file handling and other programming tasks. Python's `open()` function is often used for file operations.",
+          "timestamp": "2026-05-15 22:22:06"
+        }
+      ]
+    }
+  ]
+}
